@@ -3,6 +3,6 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
-  base: '/click-game-react1/', 
+  base: '/click-game-react/', 
 })
 
