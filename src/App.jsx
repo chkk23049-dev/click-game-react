@@ -15,6 +15,7 @@ function saveHighScore(v) {
 
 export default function App() {
   const cells = useMemo(() => Array.from({ length: GRID_SIZE }, (_, i) => i), []);
+
   const [score, setScore] = useState(0);
   const [remaining, setRemaining] = useState(GAME_SECONDS);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -23,11 +24,23 @@ export default function App() {
   const [hint, setHint] = useState("スタートを押して開始！");
   const [highScore, setHighScore] = useState(loadHighScore());
 
+  const [showHighScore, setShowHighScore] = useState(false);
+  const [highScoreDisplay, setHighScoreDisplay] = useState(null); 
+
   const spawnTimerRef = useRef(null);
   const countdownRef = useRef(null);
 
+  const correctSoundRef = useRef(null);
+  const wrongSoundRef = useRef(null);
+  const highScoreSoundRef = useRef(null);
+
+  useEffect(() => {
+    correctSoundRef.current = new Audio(`${import.meta.env.BASE_URL}correct.mp3`);
+    wrongSoundRef.current = new Audio(`${import.meta.env.BASE_URL}wrong.mp3`);
+    highScoreSoundRef.current = new Audio(`${import.meta.env.BASE_URL}highscore.mp3`);
+  }, []);
+
   const randomIndexExcept = (except) => {
-    if (GRID_SIZE <= 1) return 0;
     let idx = Math.floor(Math.random() * GRID_SIZE);
     while (idx === except) idx = Math.floor(Math.random() * GRID_SIZE);
     return idx;
@@ -41,21 +54,42 @@ export default function App() {
   };
 
   const finishAndShowResult = () => {
-    clearTimers();
-    setRunning(false);
-    setActiveIndex(-1);
+  clearTimers();
+  setRunning(false);
+  setActiveIndex(-1);
 
-    setHighScore((prevHigh) => {
-      const current = score;
-      if (current > prevHigh) {
-        saveHighScore(current);
-        setHint(`終了！スコア：${current}（🎉ハイスコア更新！）`);
-        return current;
-      }
-      setHint(`終了！スコア：${current}`);
-      return prevHigh;
-    });
-  };
+  setHighScore((prevHigh) => {
+    const current = score;
+
+    if (current > prevHigh) {
+      saveHighScore(current);
+      setHint(`終了！スコア：${current}（🎉ハイスコア更新！）`);
+
+      setTimeout(() => {
+        setHighScoreDisplay({ score: current });
+        setShowHighScore(true);
+
+        setTimeout(() => {
+          const a = highScoreSoundRef.current;
+          if (a) {
+            a.currentTime = 0;
+            a.play();
+          }
+        }, 400);
+
+        setTimeout(() => {
+          setShowHighScore(false);
+          setHighScoreDisplay(null);
+        }, 4000);
+      }, 1000);
+
+      return current;
+    }
+
+    setHint(`終了！スコア：${current}`);
+    return prevHigh;
+  });
+};
 
   const startGame = () => {
     if (running) return;
@@ -93,25 +127,49 @@ export default function App() {
     }, 1000);
 
     return () => clearTimers();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, difficulty]);
 
   useEffect(() => {
     if (!running) return;
     if (remaining > 0) return;
     finishAndShowResult();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remaining, running]);
 
   const onClickCell = (i) => {
     if (!running) return;
-    if (i !== activeIndex) return;
+
+    if (i !== activeIndex) {
+      const a = wrongSoundRef.current;
+      if (a) {
+        a.currentTime = 0;
+        a.play();
+      }
+      return;
+    }
+
     setScore((s) => s + 1);
+
+    const a = correctSoundRef.current;
+    if (a) {
+      a.currentTime = 0;
+      a.play();
+    }
+
     setActiveIndex(-1);
   };
 
   return (
     <div className="page">
+      {/* ★ ハイスコア中央表示（スコア付き） */}
+      {showHighScore && highScoreDisplay && (
+        <div className="highscore-overlay">
+          <div>🎉 ハイスコア更新！ 🎉</div>
+          <div style={{ fontSize: "72px", marginTop: "12px" }}>
+            {highScoreDisplay.score}
+          </div>
+        </div>
+      )}
+
       <header className="container">
         <h1>クリックゲーム</h1>
         <p className="sub">
@@ -157,12 +215,11 @@ export default function App() {
         </section>
 
         <section className="game">
-          <div className="grid" role="grid" aria-label="3x3 grid">
+          <div className="grid">
             {cells.map((i) => (
               <div
                 key={i}
                 className="cell"
-                role="gridcell"
                 onClick={() => onClickCell(i)}
               >
                 {i === activeIndex && <div className="target">●</div>}
@@ -174,7 +231,7 @@ export default function App() {
       </main>
 
       <footer className="container foot">
-        <small>React（useState / useEffect）で状態管理とタイマー処理を実装</small>
+        <small>React（useState / useEffect / useRef）で状態管理とタイマー処理を実装</small>
       </footer>
     </div>
   );

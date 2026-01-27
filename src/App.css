@@ -103,3 +103,23 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .hint { margin: 0; opacity: 0.75; }
 
 .foot { padding-bottom: 26px; opacity: 0.8; }
+
+
+.highscore-overlay {
+  position: fixed;
+  inset: 0;                   
+  display: grid;
+  place-items: center;     
+  background: rgba(0, 0, 0, 0.35); 
+  color: #fff;
+  font-size: 48px;
+  font-weight: 900;
+  z-index: 1000;
+  text-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  animation: pop 0.25s ease-out;
+}
+
+@keyframes pop {
+  from { transform: scale(0.9); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
